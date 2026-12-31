@@ -1,0 +1,29 @@
+[project]
+name = "fencing-analysis"
+version = "2.1.0"
+description = "Measure how epee fencers move in the seconds before each touch"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
+dependencies = ["av", "matplotlib", "numpy", "opencv-python", "pandas", "ultralytics"]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["fencing_analysis"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["original"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

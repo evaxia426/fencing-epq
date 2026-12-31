@@ -1,0 +1,23 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Analyse a video",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "fencing_analysis",
+      "args": ["analyse", "--clips"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Analyse again with corrected touches",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "fencing_analysis",
+      "args": ["analyse", "--clips", "--touches"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    }
+  ]
+}

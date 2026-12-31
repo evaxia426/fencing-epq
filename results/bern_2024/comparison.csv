@@ -1,0 +1,9 @@
+measure,scored,touches,p_value
+hand mean speed,6,17,0.33
+hand peak forward speed,7,17,0.63
+hand peak acceleration,9,17,1.0
+foot mean speed,6,17,0.33
+foot peak forward speed,6,17,0.33
+foot peak acceleration,6,17,0.33
+advancing,4,14,0.18
+moved first,5,13,0.58
