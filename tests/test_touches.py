@@ -2,7 +2,7 @@ import cv2
 import numpy as np
 import pytest
 
-from fencing_analysis.buzzer import RATE, find_buzzes
+from fencing_analysis.buzzer import RATE, Buzz, drop_repeats, find_buzzes, touch_tones
 from fencing_analysis.lights import touches_from_lights
 from fencing_analysis.touches import make_table, parse_time, parse_touches
 
@@ -81,3 +81,35 @@ def test_table_is_sorted_and_leaves_out_ignored_times():
     table = make_table([(62, "right"), (36, "left"), (855.02, "right")], ignore=[855])
     assert table.touch.tolist() == [1, 2]
     assert table.time.tolist() == ["0:36.00", "1:02.00"]
+
+
+def beeps(tones):
+    """Return 20 minutes of noise with (start, length) beeps, all of the same note."""
+    sound = np.random.default_rng(0).normal(0, 0.02, 1200 * RATE).astype(np.float32)
+    for start, length in tones:
+        seconds = np.arange(int(length * RATE)) / RATE
+        first = int(start * RATE)
+        sound[first : first + len(seconds)] += 0.3 * np.sin(2 * np.pi * 3000 * seconds)
+    return sound
+
+
+def test_shorter_beeps_of_the_scoring_machine_are_left_out():
+    touches = list(range(20, 1100, 90))
+    others = [start + shift for start in touches for shift in (-12, 4, 6)]  # clock and score
+    sound = beeps([(start, 2) for start in touches] + [(start, 0.7) for start in others])
+    frequency, buzzes = find_buzzes(sound)[0]
+    assert len(buzzes) == len(touches) + len(others)
+    found = touch_tones(sound, frequency, buzzes)
+    assert [buzz.start for buzz in found] == pytest.approx(touches, abs=0.06)
+
+
+def test_buzzes_of_any_length_are_kept_if_they_are_all_touches():
+    sound = beeps([(20 + 90 * i, 0.5 + 0.2 * i) for i in range(12)])
+    frequency, buzzes = find_buzzes(sound)[0]
+    assert touch_tones(sound, frequency, buzzes) is buzzes
+
+
+def test_only_the_first_of_several_quick_buzzes_is_a_touch():
+    starts = [10, 30, 33, 36, 39, 60]
+    kept = drop_repeats([Buzz(start, 2, 10) for start in starts])
+    assert [buzz.start for buzz in kept] == [10, 30, 60]

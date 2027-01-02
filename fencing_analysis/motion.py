@@ -28,6 +28,16 @@ def camera_transforms(camera: pd.DataFrame) -> dict[int, np.ndarray]:
     return transforms
 
 
+def since_last_cut(camera: pd.DataFrame) -> pd.DataFrame:
+    """Keep the frames filmed from the same view as the touch itself.
+
+    The camera can't be followed when the video switches to another view.
+    Positions and sizes from before that can't be compared with those after it.
+    """
+    lost = camera.frame[~camera.tracked.astype(bool)]
+    return camera if lost.empty else camera[camera.frame >= lost.max()]
+
+
 def add_centres(detections: pd.DataFrame, camera: pd.DataFrame) -> pd.DataFrame:
     """Add each box's centre (x, y), with the camera's own movement removed."""
     transforms = camera_transforms(camera)
@@ -145,11 +155,14 @@ def frame_measurements(
     Speeds are in body heights per second, using each fencer's own height, so
     they don't depend on how close the camera was. `forward_speed` is horizontal
     and positive towards the opponent. `x`, `y` and `body_height` are in pixels.
+    Nothing is measured before the last switch to another camera view.
     """
     tables = []
     for touch, touch_camera in camera.groupby("touch"):
         frames = np.arange(touch_camera.frame.min(), touch_camera.frame.max() + 1)
+        touch_camera = since_last_cut(touch_camera)
         chosen = detections[(detections.touch == touch) & (detections.confidence >= min_confidence)]
+        chosen = chosen[chosen.frame >= touch_camera.frame.min()]
         chosen = add_centres(chosen, touch_camera)
         if (chosen.fencer == "").any():
             line = dividing_line(chosen, frames)

@@ -98,12 +98,13 @@ The last two graphs need to know who scored. If the scorer is `unknown`, write `
 | No lights in the graphics and no buzzer | Type in the times | Works |
 | Filmed from the end of the piste, or with fencers often out of view | As above | Not suitable, because the measurements assume a side view |
 
-I tested it on four videos:
+I tested it on these videos:
 
 | Video | How it found touches | Touches | Whole analysis |
 |---|---|---|---|
 | World Cup semi-final (17 min, 1080p) | On-screen lights | All 23, with the right scorers, plus one light that wasn't awarded | 6 min |
 | British Youth final (13 min, 720p), several pistes in use | Buzzer and scoreboard lamps | 14 of about 19, one of them with the wrong scorer, plus 1 false one | 3 min |
+| [Foil final](https://archive.org/details/PATV_Sports_-_Autumn_Unclassified_Fencing_Tournament) filmed for local TV (17 min, 720p), with changing camera angles | Buzzer | 26 of the 28 points, scorers unknown, plus 30 other times the box buzzed | 4.5 min |
 | Three club videos filmed on a phone | Buzzer | 30 found, scorers unknown. I checked some of them against the video, not all. | 1 to 2.5 min each |
 
 The times are from a 4-core computer without a graphics card.
@@ -159,7 +160,8 @@ The second command redoes the measurements and graphs for the Bern match from th
 - The body-height scale uses average human proportions, and it doesn't know a fencer's real height. Two fencers of different heights moving equally fast get slightly different speeds.
 - The side view flattens movement towards or away from the camera.
 - In a noisy hall with several pistes, the buzzer method can miss touches or pick up another piste. Its touch times can also be a few hundredths of a second out.
-- It's only been tested on épée. In foil and sabre, a light doesn't always mean a point.
+- It's mostly been tested on épée. In foil and sabre, a light doesn't always mean a point, so remove the touches that weren't awarded before comparing the fencers. I haven't tested sabre.
+- If the video switches to another camera angle just before a touch, only the part after the switch is measured.
 - Tracking is least reliable when the fencers are very close together or leave the picture.
 - "Moving forward" describes the shift of the midpoint between the fencers. It isn't a referee's judgement of who attacked.
 

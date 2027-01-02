@@ -1,6 +1,6 @@
 [project]
 name = "fencing-analysis"
-version = "2.2.0"
+version = "2.2.1"
 description = "Measure how epee fencers move in the seconds before each touch"
 readme = "README.md"
 requires-python = ">=3.10"

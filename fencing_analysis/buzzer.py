@@ -22,6 +22,10 @@ MIN_LENGTH = 0.35  # seconds
 MIN_REPEATS = 3
 CHECK_LENGTH = 0.8  # seconds, shorter buzzes are too brief to check for a lamp
 LAMP_WIDTH = 960
+MIN_APART = 4  # seconds; fencers need longer than this to get ready again
+LONG_TONE = 1.2  # seconds
+SAME_LENGTH = 0.25  # seconds; how much tones of a fixed length seem to vary
+MIN_LONG_TONES = 8
 
 
 def tone_strength(sound: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -111,6 +115,58 @@ def find_buzzes(sound: np.ndarray) -> list[tuple[float, list[Buzz]]]:
     return [(frequency, buzzes) for _, frequency, buzzes in ranked]
 
 
+def tone_level(sound: np.ndarray, frequency: float) -> np.ndarray:
+    """Return how loud one note is in dB, per time step, with brief dips smoothed out."""
+    wave = np.exp(-2j * np.pi * frequency * np.arange(WINDOW) / RATE) * np.hanning(WINDOW)
+    wave = wave.astype(np.complex64)
+    windows = np.lib.stride_tricks.sliding_window_view(sound, WINDOW)[::STEP]
+    level = 20 * np.log10(np.abs(windows @ wave) + 1e-6)
+    return np.median(np.lib.stride_tricks.sliding_window_view(np.pad(level, 4, "edge"), 9), axis=1)
+
+
+def touch_tones(sound: np.ndarray, frequency: float, buzzes: list[Buzz]) -> list[Buzz]:
+    """Leave out other beeps of the same machine, if touches can be told apart by length.
+
+    Many machines also beep when the clock starts or the score changes. A touch
+    then sounds for a fixed time, often 2 seconds, and the other beeps are
+    shorter. If there's no such pattern, all the buzzes are returned.
+    """
+    level = tone_level(sound, frequency)
+    places = [int(round((buzz.start - WINDOW / RATE / 2) * RATE / STEP)) for buzz in buzzes]
+    sizes = [max(1, round(buzz.length * RATE / STEP)) for buzz in buzzes]
+    usual = np.median(
+        [np.median(level[place : place + size]) for place, size in zip(places, sizes, strict=True)]
+    )
+    tones = [
+        Buzz(start * STEP / RATE + WINDOW / RATE / 2, (end - start) * STEP / RATE, 0.0)
+        for start, end in runs(level > usual - 9, join=9)
+    ]
+    lengths = np.array([tone.length for tone in tones if tone.length >= MIN_LENGTH])
+    long = lengths[lengths >= LONG_TONE]
+    if len(long) < MIN_LONG_TONES:
+        return buzzes
+    alike = [(np.abs(long - length) <= SAME_LENGTH).sum() for length in long]
+    fixed = long[int(np.argmax(alike))]
+    shortest = 0.7 * fixed  # noise can cut a tone short
+    short = (lengths < shortest).sum()
+    if max(alike) < max(MIN_LONG_TONES, 0.6 * len(long)) or short < max(alike):
+        return buzzes
+    return [tone for tone in tones if tone.length >= shortest]
+
+
+def drop_repeats(buzzes: list[Buzz]) -> list[Buzz]:
+    """Keep only the first of several buzzes in quick succession.
+
+    Fencers can't get ready again that fast, so the rest are echoes of the same
+    touch, or someone testing a weapon.
+    """
+    return [
+        buzz
+        for previous, buzz in zip([None, *buzzes], buzzes, strict=False)
+        if previous is None or buzz.start - previous.start >= MIN_APART
+    ]
+
+
 def lamp_masks(frame: np.ndarray) -> dict[str, np.ndarray]:
     """Mark pixels that could be a lit lamp. Cameras often turn red lamps orange
     and green lamps turquoise, so the colours are wide."""
@@ -172,7 +228,8 @@ def confirm_with_lamps(path: str | Path, buzzes: list[Buzz]) -> list[tuple[float
 def touches_from_buzzer(
     path: str | Path, tone: float | None = None
 ) -> list[tuple[float, str]] | None:
-    notes = find_buzzes(read_audio(path, RATE))
+    sound = read_audio(path, RATE)
+    notes = find_buzzes(sound)
     if tone is not None:
         notes = [note for note in notes if abs(note[0] - tone) <= 50]
     if not notes:
@@ -182,6 +239,10 @@ def touches_from_buzzer(
     if len(notes) > 1:
         others = ", ".join(f"{other:.0f}" for other, _ in notes[1:5])
         print(f"If that is another piste's buzzer, try --tone with one of: {others}")
+    tones = touch_tones(sound, frequency, buzzes)
+    if tones is not buzzes:
+        print(f"{len(tones)} of them are long enough to be touches. The rest are shorter beeps")
+    buzzes = drop_repeats(tones)
     longer = [buzz for buzz in buzzes if buzz.length >= CHECK_LENGTH]
     confirmed = confirm_with_lamps(path, longer)
     if len(confirmed) >= MIN_REPEATS:

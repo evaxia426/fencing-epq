@@ -96,6 +96,19 @@ def test_velocity_needs_enough_points():
     assert np.isnan(velocity(track, FPS)).all()
 
 
+def test_switching_to_a_closer_view_does_not_add_speed():
+    detections, camera = make_touch(left_speed=200)
+    cut = FRAMES[40]
+    camera.loc[camera.frame == cut, "tracked"] = False
+    wide = detections.frame < cut
+    detections.loc[wide, ["x1", "y1", "x2", "y2", "body_height"]] /= 2.5
+    result = frame_measurements(detections, camera, FPS)
+    assert result[result.frame < cut].speed.isna().all()
+    assert (result.body_height == HEIGHT).all()
+    assert mean_speed(result, "left", "hand") == pytest.approx(200, abs=1)
+    assert len(result) == len(FRAMES) * 6  # the frames before it stay in, empty
+
+
 def test_camera_step_measures_a_shift():
     random = np.random.default_rng(1)
     noise = random.integers(0, 255, (68, 120), dtype=np.uint8)
