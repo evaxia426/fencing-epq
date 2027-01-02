@@ -6,13 +6,14 @@ lights in broadcast graphics behave.
 """
 
 import zlib
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-from .video import read_frames
+from .video import read_frames, video_info
 
 SCAN_WIDTH = 480
 SCAN_GAP = 0.2  # seconds between scanned frames
@@ -164,11 +165,18 @@ def clock_was_running(moments: list[Moment]) -> np.ndarray:
     return best
 
 
-def touches_from_lights(path: str | Path) -> list[tuple[float, str]] | None:
-    """Return (time, scorer) for every touch, or None if no lights were found."""
+def touches_from_lights(
+    path: str | Path, progress: Callable[[float], None] = lambda share: None
+) -> list[tuple[float, str]] | None:
+    """Return (time, scorer) for every touch, or None if no lights were found.
+
+    `progress` is called with the share of the video that has been scanned.
+    """
     times, finders = [], {}
+    duration = video_info(path).duration
     for time, frame in read_frames(path, SCAN_WIDTH, min_gap=SCAN_GAP, quick=True):
         times.append(time)
+        progress(min(1.0, time / duration))
         for colour, mask in colour_masks(frame).items():
             finders.setdefault(colour, FlashFinder(mask.shape)).add(mask)
     if len(times) < 10:

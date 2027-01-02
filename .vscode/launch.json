@@ -2,11 +2,25 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "Open the website",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "fencing_analysis",
+      "args": [
+        "web"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
       "name": "Analyse a video",
       "type": "debugpy",
       "request": "launch",
       "module": "fencing_analysis",
-      "args": ["analyse", "--clips"],
+      "args": [
+        "analyse",
+        "--clips"
+      ],
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal"
     },
@@ -15,7 +29,11 @@
       "type": "debugpy",
       "request": "launch",
       "module": "fencing_analysis",
-      "args": ["analyse", "--clips", "--touches"],
+      "args": [
+        "analyse",
+        "--clips",
+        "--touches"
+      ],
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal"
     }

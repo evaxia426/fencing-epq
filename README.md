@@ -10,16 +10,38 @@ I'm a fencer, and this project grew out of my Extended Project Qualification (EP
 
 ## Use it on your own video
 
-You need Python 3.10 or newer.
+You need Python 3.10 or newer. Set it up once:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
+```
+
+### On the website
+
+```bash
+python -m fencing_analysis web
+```
+
+This opens the website in your browser. Add a video, wait for the analysis, and go through the touches one by one. Each touch has a half-speed clip that moves together with the graphs.
+
+![The website showing a World Cup semi-final](docs/website.png)
+
+- **Correct touches** lets you remove, add or retime touches and say who scored. Only new touches are tracked again, so updating the results is quick.
+- If the program can't find any touches, the website asks you to mark them while you watch.
+- **Download results** gives you every table, graph and clip in one zip file.
+- The Bern match below is included as an example.
+
+The website runs on your own computer and can't be opened from any other. Videos and results are kept in `web_data/` until you delete them on the website. The first analysis downloads a small pose model.
+
+### In the terminal
+
+```bash
 python -m fencing_analysis analyse my_match.mp4
 ```
 
-The first run downloads a small pose model. The results go in `results/my_match/`: a list of the touches, tables of measurements, a graph for every touch, and up to three graphs of the whole match. Add `--clips` to also save a half-speed video of each touch with the tracked body parts drawn on it.
+The results go in `results/my_match/`: a list of the touches, tables of measurements, a graph for every touch, and up to three graphs of the whole match. Add `--clips` to also save a half-speed video of each touch with the tracked body parts drawn on it.
 
 **Check the list of touches.** It's saved as `touches.csv`. If something is missing or wrong, or the scorer is unknown, correct the file and run it again:
 
@@ -31,6 +53,7 @@ python -m fencing_analysis analyse my_match.mp4 --touches results/my_match/touch
 
 Open this folder in VS Code and install the Python extension it recommends. Press **Cmd + Shift + P** (**Ctrl + Shift + P** on Windows), choose **Python: Select Interpreter**, and pick the one in `.venv`. Then open **Run and Debug** on the left, choose one of these at the top, and press the green arrow:
 
+- **Open the website** starts the website.
 - **Analyse a video** asks you to choose a video, then runs the whole analysis and saves clips.
 - **Analyse again with corrected touches** does the same, but uses the `touches.csv` you corrected.
 

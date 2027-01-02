@@ -1,4 +1,4 @@
-"""Command line: python -m fencing_analysis <analyse|touches|measure>."""
+"""Command line: python -m fencing_analysis <web|analyse|touches|measure>."""
 
 import argparse
 from pathlib import Path
@@ -60,54 +60,16 @@ def cmd_analyse(args) -> None:
         print(f"Saved a clip of every touch in {args.results}")
 
 
-def remove_extra_touches(results: Path, last: int) -> None:
-    """Remove graphs and clips left from an earlier run that had more touches."""
-    for path in [*results.glob("touch_[0-9]*.png"), *results.glob("touch_[0-9]*.mp4")]:
-        if path.stem[6:].isdigit() and int(path.stem[6:]) > last:
-            path.unlink()
-
-
 def cmd_measure(args) -> None:
-    from .match_plots import plot_match
-    from .motion import frame_measurements
-    from .plots import plot_touch
-    from .summary import compare_with_scorer, poorly_seen, summarise
+    from .report import measure
 
-    touches = pd.read_csv(args.results / "touches.csv")
-    detections = pd.read_csv(args.results / "detections.csv")
-    if "body_height" not in detections:
-        raise ValueError(
-            "These detections were saved by an older version, without the fencers' body heights. "
-            "Run the analyse command on the video again, with --touches to keep your touch list"
-        )
-    detections["fencer"] = detections.fencer.fillna("")
-    camera = pd.read_csv(args.results / "camera.csv")
-    fps = camera.fps.iloc[0]
-    measurements = frame_measurements(detections, camera, fps)
-    summary = summarise(measurements, touches, fps)
-    comparison = compare_with_scorer(summary)
-    measurements.round(3).to_csv(args.results / "measurements.csv", index=False)
-    summary.to_csv(args.results / "summary.csv", index=False)
-    comparison.to_csv(args.results / "comparison.csv", index=False)
-    for touch in touches.itertuples():
-        output = args.results / f"touch_{touch.touch:02d}.png"
-        plot_touch(measurements, summary, touch.touch, output)
-    remove_extra_touches(args.results, touches.touch.max())
-    graphs = plot_match(summary, comparison, measurements, args.results)
+    measure(args.results)
 
-    if comparison.touches.sum():
-        print("\nHow often the fencer who was ahead on each measure scored:")
-        print(comparison.to_string(index=False))
-    else:
-        print("\nNo touch has a known single scorer, so the fencers' speeds can't be compared")
-        print("with who scored, and two of the match graphs can't be drawn. Put left, right or")
-        print("both in the scorer column of touches.csv and run the analysis again with --touches.")
-    poor = poorly_seen(summary)
-    if poor:
-        numbers = ", ".join(map(str, poor))
-        print(f"\nA fencer was out of view or hard to follow before these touches: {numbers}")
-    print(f"\nSaved the tables and a graph of every touch in {args.results}")
-    print(f"Graphs of the whole match: {', '.join(graphs)}")
+
+def cmd_web(args) -> None:
+    from .web import serve
+
+    serve(args.data, args.port, not args.no_browser)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -153,13 +115,18 @@ def main(argv: list[str] | None = None) -> None:
     measure = commands.add_parser("measure", help="redo the measurements from saved detections")
     measure.set_defaults(function=cmd_measure)
     measure.add_argument("results", type=Path)
+    web = commands.add_parser("web", help="open the website, to do everything in a browser")
+    web.set_defaults(function=cmd_web)
+    web.add_argument("--data", type=Path, default=Path("web_data"), help="where videos are kept")
+    web.add_argument("--port", type=int, default=8000)
+    web.add_argument("--no-browser", action="store_true", help="don't open a browser window")
 
     args = parser.parse_args(argv)
     try:
-        if args.command != "measure" and args.video is None:
+        if args.command in ("touches", "analyse") and args.video is None:
             args.video = choose_video()
             print(f"Chosen video: {args.video}", flush=True)
-        if args.results is None:
+        if args.command in ("touches", "analyse") and args.results is None:
             args.results = Path("results") / args.video.stem
         args.function(args)
     except (FileNotFoundError, NoTouchesError, ValueError) as error:

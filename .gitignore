@@ -9,3 +9,4 @@ __pycache__/
 .ruff_cache/
 *.egg-info/
 yolo11n-pose.pt
+web_data/

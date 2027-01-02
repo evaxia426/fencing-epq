@@ -1,6 +1,6 @@
 """Find the fencers' hands, feet and torsos before each touch, and follow the camera."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import cv2
@@ -204,27 +204,31 @@ def touch_frames(
 
 
 def analyse_touches(
-    video_path: str | Path, touches: pd.DataFrame, model
+    video_path: str | Path,
+    touches: pd.DataFrame,
+    model,
+    progress: Callable[[float], None] = lambda share: None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Return (detections, camera) for every frame before every touch.
 
     Positions are given as if the video were 1920 pixels wide. Each camera row
     holds [[a, -b, tx], [b, a, ty]], which maps that frame onto the one before
     it. `tracked` is False where the camera couldn't be followed and no
-    movement was assumed.
+    movement was assumed. `progress` is called with the share of the work done.
     """
     fps = frame_rate(video_path)
     background = ~fixed_graphics(video_path, CAMERA_WIDTH)
     scale = FULL_WIDTH / READ_WIDTH
     camera_scale = FULL_WIDTH / CAMERA_WIDTH
     detections, camera = [], []
-    for touch in touches.itertuples():
+    for done, touch in enumerate(touches.itertuples()):
         model.start_touch()
         numbered = list(touch_frames(video_path, touch.seconds, fps))
         pictures = [picture for _, picture in numbered]
         found = []
         for first in range(0, len(pictures), BATCH):
             found += model.find(pictures[first : first + BATCH])
+            progress((done + len(found) / len(pictures)) / len(touches))
 
         previous = None
         for (frame, picture), parts in zip(numbered, found, strict=True):

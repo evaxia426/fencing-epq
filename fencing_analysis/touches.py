@@ -1,6 +1,7 @@
 """Decide when the touches happened, using the best source the video offers."""
 
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 import pandas as pd
@@ -59,6 +60,7 @@ def find_touches(
     ignore: list[float] = (),
     tone: float | None = None,
     light_delay: float = 0.0,
+    progress: Callable[[float], None] = lambda share: None,
 ) -> pd.DataFrame:
     """Return one row per touch: touch, seconds, time, scorer.
 
@@ -72,7 +74,7 @@ def find_touches(
     touches = None
     if tone is None:
         print("Looking for scoring lights in the on-screen graphics...", flush=True)
-        touches = touches_from_lights(path)
+        touches = touches_from_lights(path, progress)
         if touches:
             touches = [(max(0.0, time - light_delay), scorer) for time, scorer in touches]
     if not touches:
